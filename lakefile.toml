@@ -1,0 +1,16 @@
+name = "conjectures"
+defaultTargets = ["Conjectures"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "formal_conjectures"
+git = "https://github.com/google-deepmind/formal-conjectures.git"
+rev = "5f2098d5aa4410777edbbc2d49b5b8671eec7835"
+
+[[lean_lib]]
+name = "Conjectures"
+globs = ["Conjectures.*"]
