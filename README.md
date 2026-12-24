@@ -23,9 +23,17 @@ FormalConjectures commit in `lakefile.toml`.
 
 ## Work on a conjecture
 
-Put drafts in `Conjectures/`, for example `Conjectures/MyConjecture.lean`.
-Use `import FormalConjecturesUtil` and record the source in the module docstring.
-To check one draft, run `lake build Conjectures.MyConjecture`.
+Copy the [conjecture template](templates/Conjecture.lean) into `Conjectures/`.
+
+```sh
+cp templates/Conjecture.lean Conjectures/MyConjecture.lean
+```
+
+Fill in the year, problem title, source citation, namespace, theorem name, and
+docstring. Replace `Statement` with the Lean proposition and `AMS 11` with the
+appropriate AMS codes in ascending order. Keep `by sorry` for an open statement.
+
+Check the draft with `lake build Conjectures.MyConjecture`.
 
 Pull before starting on another computer. Commit and push your branch before
 switching computers.
