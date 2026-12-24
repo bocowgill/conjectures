@@ -1,6 +1,6 @@
 # Conjectures
 
-Conjectures is a home for organizing work on interesting mathematical conjectures
+This is a home for organizing work on interesting mathematical conjectures
 formalized in Lean, in the spirit of
 [FormalConjectures](https://github.com/google-deepmind/formal-conjectures).
 
