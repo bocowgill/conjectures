@@ -6,4 +6,4 @@ formalized in Lean, in the spirit of
 
 Someday, we plan to submit these conjectures to FormalConjectures.
 
-[Project website](https://bocowgill.github.io/conjectures/) · [Apache License 2.0](LICENSE)
+[Apache License 2.0](LICENSE)
