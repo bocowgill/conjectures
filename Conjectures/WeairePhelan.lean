@@ -55,6 +55,35 @@ abbrev Space := EuclideanSpace ℝ (Fin 3)
 noncomputable def periodVector (b : Module.Basis (Fin 3) ℝ Space) (z : Fin 3 → ℤ) : Space :=
   ∑ i : Fin 3, (z i : ℝ) • b i
 
+/-- If the closed cell lifts cover space, their interiors are pairwise disjoint,
+and their frontiers have zero volume, the indexed translates partition space almost
+everywhere. This permits the coning construction to use closed cells. -/
+@[category API, AMS 28 49 52]
+theorem ae_unique_translate_of_frontier_null {k : ℕ}
+    (b : Module.Basis (Fin 3) ℝ Space) (cell : Fin k → Set Space)
+    (cover : ∀ x : Space, ∃ p : Fin k × (Fin 3 → ℤ), x - periodVector b p.2 ∈ cell p.1)
+    (disjointInteriors : Pairwise
+      (fun p q : Fin k × (Fin 3 → ℤ) ↦ Disjoint
+        {x | x - periodVector b p.2 ∈ interior (cell p.1)}
+        {x | x - periodVector b q.2 ∈ interior (cell q.1)}))
+    (nullFrontier : ∀ i, volume (frontier (cell i)) = 0) :
+    ∀ᵐ x ∂(volume : Measure Space),
+      ∃! p : Fin k × (Fin 3 → ℤ), x - periodVector b p.2 ∈ cell p.1 := by
+  have avoid (p : Fin k × (Fin 3 → ℤ)) :
+      ∀ᵐ x ∂(volume : Measure Space), x - periodVector b p.2 ∉ frontier (cell p.1) := by
+    have h : ∀ᵐ x ∂(volume : Measure Space), x ∉ frontier (cell p.1) := by
+      rw [ae_iff]
+      simpa using nullFrontier p.1
+    have preserve := measurePreserving_add_right (volume : Measure Space) (-periodVector b p.2)
+    simpa only [sub_eq_add_neg] using preserve.quasiMeasurePreserving.ae h
+  filter_upwards [ae_all_iff.2 avoid] with x hx
+  obtain ⟨p, hp⟩ := cover x
+  refine ⟨p, hp, fun q hq ↦ ?_⟩
+  by_contra hne
+  exact Set.disjoint_left.mp (disjointInteriors hne)
+    ((mem_interior_iff_notMem_frontier hq).2 (hx q))
+    ((mem_interior_iff_notMem_frontier hp).2 (hx p))
+
 /-- A locally finite periodic partition, presented by a lattice basis and one bounded cell
 from each of the `k` translation classes. The indexed translates partition space almost everywhere.
 Keeping the translates distinct retains interfaces between copies of the same cell. -/
