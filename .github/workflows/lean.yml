@@ -17,7 +17,16 @@ jobs:
       - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
         with:
           auto-config: "false"
-          # Use plain lake build so open conjectures can use `by sorry`.
-          build: "true"
-          use-mathlib-cache: "true"
+          build: "false"
+          use-mathlib-cache: "false"
           use-github-cache: "false"
+
+      - name: Fetch Mathlib cache
+        # PaperLib also defines an executable named cache.
+        env:
+          MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4
+        run: lake exe mathlib/cache get
+
+      - name: Build Lean drafts
+        # Use plain lake build so open conjectures can use `by sorry`.
+        run: lake build
