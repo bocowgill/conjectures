@@ -11,6 +11,16 @@ name = "formal_conjectures"
 git = "https://github.com/google-deepmind/formal-conjectures.git"
 rev = "5f2098d5aa4410777edbbc2d49b5b8671eec7835"
 
+[[require]]
+name = "CovenMeyerowitz"
+git = "https://github.com/infinityscroll/coven-meyerowitz-lean.git"
+rev = "52a5cfa7ddfc146afaa28d4f338d1acc2dc0d5f6"
+
+[[require]]
+name = "FormalPapers"
+git = "https://github.com/google-deepmind/formal-papers.git"
+rev = "73c76b4ba5589d4214cc55baeacc7d3984d29c86"
+
 [[lean_lib]]
 name = "Conjectures"
 globs = ["Conjectures.*"]
