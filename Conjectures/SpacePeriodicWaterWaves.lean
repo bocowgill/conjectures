@@ -93,7 +93,9 @@ noncomputable def fluidLaplacian (Φ : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : �
     deriv (fun y ↦ deriv (fun v ↦ Φ (p.1, v)) y) p.2
 
 /-- Impermeability at the flat bottom, or decay of the vertical potential velocity
-uniformly over a horizontal period at infinite depth. -/
+uniformly over a horizontal period at infinite depth. In the flat tail of the deep
+domain, this condition selects the decaying nonconstant harmonic Fourier modes
+and permits a constant limit for the potential. -/
 def HasBottomCondition (depth : Depth) (η : ℝ → ℝ) (Φ : ℝ × ℝ → ℝ) : Prop :=
   match depth with
   | .finite h _ =>
@@ -103,8 +105,12 @@ def HasBottomCondition (depth : Depth) (η : ℝ → ℝ) (Φ : ℝ × ℝ → �
         |deriv (fun v ↦ Φ (x, v)) y| < ε
 
 /-- The graph of the Dirichlet–Neumann operator. The potential is harmonic inside
-the fluid with trace `ψ` at the surface. The value `q` is its derivative in the
-unnormalized outward normal direction. -/
+the fluid with trace `ψ` at the surface. The value `q` is the within-domain
+gradient paired with the unnormalized outward normal $(-\eta_x,1)$, as in
+equation (1.3) of Berti–Maspero–Murgante. The closed-domain regularity provides
+the gradient trace and `UniqueDiffOn` makes it independent of extension across
+the boundary. At finite depth the strict bottom inequality keeps the two
+boundaries disjoint. -/
 def HasDirichletNeumannValue (depth : Depth) (η ψ q : ℝ → ℝ) : Prop :=
   Function.Periodic η spatialPeriod ∧
   ContDiff ℝ 2 η ∧
@@ -119,6 +125,24 @@ def HasDirichletNeumannValue (depth : Depth) (η ψ q : ℝ → ℝ) : Prop :=
     ∀ x, Φ (x, η x) = ψ x ∧
       q x = fderivWithin ℝ Φ (closedFluidDomain depth η) (x, η x) (-deriv η x, 1)
 
+/-- Adding a spatial constant to the potential trace preserves its
+Dirichlet–Neumann value. -/
+@[category API, AMS 35 76]
+theorem HasDirichletNeumannValue.add_const {depth : Depth} {η ψ q : ℝ → ℝ}
+    (h : HasDirichletNeumannValue depth η ψ q) (c : ℝ) :
+    HasDirichletNeumannValue depth η (fun x ↦ ψ x + c) q := by
+  obtain ⟨hperiod, hη, hdepth, Φ, hΦperiod, hdiff, hΦ₁, hΦ₂, hlap, hbottom, htrace⟩ := h
+  refine ⟨hperiod, hη, hdepth, fun p ↦ Φ p + c, ?_, hdiff, hΦ₁.add contDiffOn_const,
+    hΦ₂.add contDiffOn_const, ?_, ?_, ?_⟩
+  · intro y x
+    exact congrArg (· + c) (hΦperiod y x)
+  · simpa only [fluidLaplacian, deriv_add_const'] using hlap
+  · cases depth <;> simpa only [HasBottomCondition, fderivWithin_add_const, deriv_add_const]
+      using hbottom
+  · intro x
+    exact ⟨congrArg (· + c) (htrace x).1, by simpa only [fderivWithin_add_const] using
+      (htrace x).2⟩
+
 /-- Vanishing spatial mean over one period. -/
 def IsMeanZero (f : ℝ → ℝ) : Prop :=
   (∫ x in (0 : ℝ)..spatialPeriod, f x) = 0
@@ -128,6 +152,29 @@ derivative in the constant-vorticity equation. -/
 def IsMeanZeroPrimitive (q primitive : ℝ → ℝ) : Prop :=
   Function.Periodic primitive spatialPeriod ∧ IsMeanZero primitive ∧
   ∀ x, HasDerivAt primitive (q x) x
+
+/-- The mean-zero normalization fixes the primitive uniquely. -/
+@[category API, AMS 26]
+theorem IsMeanZeroPrimitive.unique {q a b : ℝ → ℝ}
+    (ha : IsMeanZeroPrimitive q a) (hb : IsMeanZeroPrimitive q b) : a = b := by
+  have hderiv (x : ℝ) : HasDerivAt (a - b) 0 x := by
+    simpa only [sub_self] using (ha.2.2 x).sub (hb.2.2 x)
+  have hconst (x : ℝ) : a x - b x = a 0 - b 0 :=
+    is_const_of_deriv_eq_zero (fun y ↦ (hderiv y).differentiableAt)
+      (fun y ↦ (hderiv y).deriv) x 0
+  have haCont : Continuous a := continuous_iff_continuousAt.mpr fun x ↦ (ha.2.2 x).continuousAt
+  have hbCont : Continuous b := continuous_iff_continuousAt.mpr fun x ↦ (hb.2.2 x).continuousAt
+  have hmean : spatialPeriod * (a 0 - b 0) = 0 := by
+    calc
+      spatialPeriod * (a 0 - b 0) = ∫ _ in (0 : ℝ)..spatialPeriod, a 0 - b 0 := by
+        simp [intervalIntegral.integral_const, smul_eq_mul, mul_sub]
+      _ = ∫ x in (0 : ℝ)..spatialPeriod, a x - b x :=
+        intervalIntegral.integral_congr fun x _ ↦ (hconst x).symm
+      _ = 0 := by
+        rw [intervalIntegral.integral_sub (haCont.intervalIntegrable ..)
+          (hbCont.intervalIntegrable ..), ha.2.1, hb.2.1, sub_self]
+  have hzero : a 0 - b 0 = 0 := (mul_eq_zero.mp hmean).resolve_left spatialPeriod_pos.ne'
+  exact funext fun x ↦ sub_eq_zero.mp ((hconst x).trans hzero)
 
 /-- The dynamic right-hand side before choosing a spatially constant gauge.
 The sign convention for vorticity is `vₓ - uᵧ = γ`. -/
@@ -139,17 +186,30 @@ noncomputable def dynamicRhs (g κ γ : ℝ) (η ψ q primitive : ℝ → ℝ) (
     (slope * potentialSlope + q x) ^ 2 / (2 * (1 + slope ^ 2)) +
     κ * curvature + γ * η x * potentialSlope + γ * primitive x
 
+/-- The dynamic right-hand side depends on the potential trace modulo constants. -/
+@[category API, AMS 35 76]
+theorem dynamicRhs_add_const (g κ γ c : ℝ) (η ψ q primitive : ℝ → ℝ) (x : ℝ) :
+    dynamicRhs g κ γ η (fun y ↦ ψ y + c) q primitive x =
+      dynamicRhs g κ γ η ψ q primitive x := by
+  simp only [dynamicRhs, deriv_add_const]
+
 /-- The surface equations at time `t`, in the gauge with mean-zero surface
-potential. The spatially constant correction accommodates that gauge. -/
+potential. Equation (1.2) of Berti–Maspero–Murgante evolves the potential
+in the quotient by spatial constants. The equation for its mean-zero
+representative subtracts the spatial mean of the dynamic right-hand side,
+using the projection of §2.1. The stated regularity makes the integrand
+continuous on a period. -/
 def SatisfiesSurfaceEquationsAt (depth : Depth) (g κ γ : ℝ)
     (η ψ : ℝ → ℝ → ℝ) (t : ℝ) : Prop :=
   ContDiff ℝ 1 (ψ t) ∧ IsMeanZero (η t) ∧ IsMeanZero (ψ t) ∧
   ∃ q primitive : ℝ → ℝ,
     HasDirichletNeumannValue depth (η t) (ψ t) q ∧
     IsMeanZeroPrimitive q primitive ∧
-    ∃ gauge : ℝ, ∀ x,
+    let rhs := dynamicRhs g κ γ (η t) (ψ t) q primitive
+    let rhsMean := (∫ z in (0 : ℝ)..spatialPeriod, rhs z) / spatialPeriod
+    ∀ x,
       HasDerivAt (fun τ ↦ η τ x) (q x + γ * η t x * deriv (η t) x) t ∧
-      HasDerivAt (fun τ ↦ ψ τ x) (dynamicRhs g κ γ (η t) (ψ t) q primitive x + gauge) t
+      HasDerivAt (fun τ ↦ ψ τ x) (rhs x - rhsMean) t
 
 /-- A global solution is continuous in the Sobolev phase space and satisfies the
 surface equations pointwise on its real lifts at all times. -/
