@@ -25,8 +25,8 @@ Berti asks whether the small-data solutions of the almost-global existence theor
 be continued for all time. The fluid is two-dimensional, with one periodic horizontal
 coordinate, positive gravity and surface tension, and constant vorticity.
 
-* [Berti, *Long time dynamics of space periodic water waves*, Problem P₂,₁]
-  (https://arxiv.org/html/2512.22115#S2.I3.ix1)
+* [Berti, *Long time dynamics of space periodic water waves*,
+  Problem P₂,₁](https://arxiv.org/html/2512.22115#S2.I3.ix1)
 * [The surface equations, equation (0.3)](https://arxiv.org/html/2512.22115#Sx1.E3)
 * [Berti–Maspero–Murgante, *Hamiltonian Birkhoff normal form for gravity-capillary water
   waves with constant vorticity: almost global existence*](https://arxiv.org/abs/2212.12255)
@@ -41,6 +41,7 @@ namespace SpacePeriodicWaterWaves
 /-- The horizontal period in Berti's equations. -/
 noncomputable def spatialPeriod : ℝ := 2 * Real.pi
 
+@[category API, AMS 26]
 theorem spatialPeriod_pos : 0 < spatialPeriod := by
   unfold spatialPeriod
   positivity
